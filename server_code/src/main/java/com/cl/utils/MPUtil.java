@@ -239,15 +239,7 @@ public class MPUtil {
      * @return 蛇形命名的字符串
      */
     public static String camelToSnake(String input) {
-        // 使用正则表达式匹配大写字母，并在其前面添加下划线，然后转换为小写
-        return input.replaceAll(
-                String.format("%s|%s|%s",
-                        "(?<=[A-Z])(?=[A-Z][a-z])", // 匹配连续大写字母中的第二个大写字母
-                        "(?<=[^A-Z])(?=[A-Z])",     // 匹配第一个大写字母，前提是它前面不是大写字母
-                        "(?<=[A-Za-z])(?=[A-Z])"    // 匹配大写字母，前提是它前面是小写字母
-                ),
-                "_"
-        ).toLowerCase();
+        return camelToUnderline(input);
     }
 
     /**
