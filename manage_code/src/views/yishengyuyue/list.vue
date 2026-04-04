@@ -462,9 +462,6 @@
       
     }
 }
-                var middle = option.xAxis
-                option.xAxis = option.yAxis
-                option.yAxis = middle
 				// 使用刚指定的配置项和数据显示图表。
 				yishengzhanghaoEchart1.setOption(option);
 				  //根据窗口的大小变动图表

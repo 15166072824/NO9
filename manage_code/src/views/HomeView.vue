@@ -351,9 +351,6 @@
       
     }
 }
-                var middle = option.xAxis
-                option.xAxis = option.yAxis
-                option.yAxis = middle
 
 				yishengzhanghaoEchart1.clear()
 				// 使用刚指定的配置项和数据显示图表。
