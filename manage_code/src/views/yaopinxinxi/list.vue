@@ -317,6 +317,7 @@
 	const formRef = ref(null)
 	const formModelChange=()=>{
 		searchClick()
+		refreshChart()
 	}
 	const addClick = ()=>{
 		formRef.value.init()
@@ -383,10 +384,16 @@
 	// 统计图1
 	const echarts = inject("echarts")
 	const echartVisible = ref(false)
+	let kucunEchart1 = null
 	const echartClick1 = ()=>{
 		echartVisible.value = true
+	}
+	const renderChart = ()=>{
 		nextTick(()=>{
-			var kucunEchart1 = echarts.init(document.getElementById("kucunEchart1"),'theme');
+			if(kucunEchart1){
+				kucunEchart1.dispose()
+			}
+			kucunEchart1 = echarts.init(document.getElementById("kucunEchart1"),'theme');
 			context.$http({
 				url: `${tableName}/value/yaopinmingcheng/kucun?order=desc`,
 				method: 'get'
@@ -438,6 +445,16 @@
 				};
 			})
 		})
+	}
+	watch(echartVisible, (newVal)=>{
+		if(newVal){
+			renderChart()
+		}
+	})
+	const refreshChart = ()=>{
+		if(echartVisible.value){
+			renderChart()
+		}
 	}
 	import rukujiluFormModel from '@/views/rukujilu/formModel'
 	const rukujiluFormModelRef = ref(null)
