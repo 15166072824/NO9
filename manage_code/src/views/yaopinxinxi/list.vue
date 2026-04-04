@@ -315,8 +315,13 @@
 	}
 	//表单
 	const formRef = ref(null)
+	const kucunEchart1 = ref(null)
 	const formModelChange=()=>{
 		searchClick()
+		// 如果图表窗口打开，重新获取图表数据
+		if(echartVisible.value && kucunEchart1.value) {
+			echartClick1()
+		}
 	}
 	const addClick = ()=>{
 		formRef.value.init()
@@ -383,10 +388,11 @@
 	// 统计图1
 	const echarts = inject("echarts")
 	const echartVisible = ref(false)
+	const kucunEchart1 = ref(null)
 	const echartClick1 = ()=>{
 		echartVisible.value = true
 		nextTick(()=>{
-			var kucunEchart1 = echarts.init(document.getElementById("kucunEchart1"),'theme');
+			kucunEchart1.value = echarts.init(document.getElementById("kucunEchart1"),'theme');
 			context.$http({
 				url: `${tableName}/value/yaopinmingcheng/kucun?order=desc`,
 				method: 'get'
@@ -398,43 +404,45 @@
 				for(let i=0;i<obj.length;i++){
 				    xAxis.push(obj[i].yaopinmingcheng);
 				    yAxis.push(parseFloat((obj[i].total)));
-                    dataList.push({
+				    dataList.push({
 				        value: parseFloat((obj[i].total)),
 				        name: obj[i].yaopinmingcheng
 				    })
 				}
 				var option = {};
 				option = {
-    title: {
-        text: '药品库存统计',
-        left: 'center'
-    },
-    tooltip: {
-        trigger: 'item',
-        formatter: '{b} : {c}'
-    },
-    xAxis: {
-        data: xAxis,
-        type: 'category',
-    },
-    yAxis: {
-        type: 'value'
-    },
-    series:{
-        data: yAxis,
-        type: 'bar',
-        barWidth:'20px',
-        itemStyle: {
-            borderRadius:[4, 4, 4, 4]
-        }
-      
-    }
-}
+				    title: {
+				        text: '药品库存统计',
+				        left: 'center'
+				    },
+				    tooltip: {
+				        trigger: 'item',
+				        formatter: '{b} : {c}'
+				    },
+				    xAxis: {
+				        data: xAxis,
+				        type: 'category',
+				    },
+				    yAxis: {
+				        type: 'value'
+				    },
+				    series:{
+				        data: yAxis,
+				        type: 'bar',
+				        barWidth:'20px',
+				        itemStyle: {
+				            borderRadius:[4, 4, 4, 4]
+				        }
+				    
+				    }
+				}
 				// 使用刚指定的配置项和数据显示图表。
-				kucunEchart1.setOption(option);
+				kucunEchart1.value.setOption(option);
 				  //根据窗口的大小变动图表
 				window.onresize = function() {
-				    kucunEchart1.resize();
+				    if(kucunEchart1.value) {
+				        kucunEchart1.value.resize();
+				    }
 				};
 			})
 		})
