@@ -331,7 +331,7 @@ public class YishengyuyueController {
     public R valueMulDay(@PathVariable("xColumnName") String xColumnName, @PathVariable("timeStatType") String timeStatType,@RequestParam String yColumnNameMul,HttpServletRequest request) {
         String[] yColumnNames = MPUtil.camelToSnake(yColumnNameMul).split(",");
         Map<String, Object> params = new HashMap<String, Object>();
-        params.put("xColumn", xColumnName);
+        params.put("xColumn", MPUtil.camelToSnake(xColumnName));
         params.put("timeStatType", timeStatType);
         List<List<Map<String, Object>>> result2 = new ArrayList<List<Map<String,Object>>>();
         SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
