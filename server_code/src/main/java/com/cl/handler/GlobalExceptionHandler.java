@@ -1,5 +1,6 @@
 package com.cl.handler;
 
+import com.cl.entity.EIException;
 import com.cl.utils.R;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.BadSqlGrammarException;
@@ -18,6 +19,20 @@ import javax.servlet.http.HttpServletRequest;
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    /**
+     * 自定义异常处理
+     *
+     * @param e
+     * @param request
+     * @return
+     */
+    @ExceptionHandler(EIException.class)
+    public R handleEIException(EIException e, HttpServletRequest request) {
+        String requestURI = request.getRequestURI();
+        e.printStackTrace();
+        return R.error(e.getCode(), e.getMsg());
+    }
 
     /**
      * 请求方式不支持

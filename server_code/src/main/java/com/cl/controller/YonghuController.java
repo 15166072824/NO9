@@ -34,6 +34,7 @@ import com.cl.utils.R;
 import com.cl.utils.MPUtil;
 import com.cl.utils.MapUtils;
 import com.cl.utils.CommonUtil;
+import com.cl.utils.EncryptUtil;
 
 /**
  * 用户
@@ -60,7 +61,7 @@ public class YonghuController {
 	@RequestMapping(value = "/login")
 	public R login(String username, String password, String captcha, HttpServletRequest request) {
 		YonghuEntity u = yonghuService.selectOne(new EntityWrapper<YonghuEntity>().eq("zhanghao", username));
-        if(u==null || !u.getMima().equals(password)) {
+        if(u==null || !u.getMima().equals(EncryptUtil.sha256(password))) {
             return R.error("账号或密码不正确");
         }
 		String token = tokenService.generateToken(u.getId(), username,"yonghu",  "用户" );
@@ -75,13 +76,14 @@ public class YonghuController {
 	@IgnoreAuth
     @RequestMapping("/register")
     public R register(@RequestBody YonghuEntity yonghu){
-    	//ValidatorUtils.validateEntity(yonghu);
-                            YonghuEntity u = yonghuService.selectOne(new EntityWrapper<YonghuEntity>().eq("zhanghao", yonghu.getZhanghao()));
-                                                                        		if(u!=null) {
+    	ValidatorUtils.validateEntity(yonghu);
+        YonghuEntity u = yonghuService.selectOne(new EntityWrapper<YonghuEntity>().eq("zhanghao", yonghu.getZhanghao()));
+		if(u!=null) {
 			return R.error("注册用户已存在");
 		}
 		Long uId = new Date().getTime();
 		yonghu.setId(uId);
+		yonghu.setMima(EncryptUtil.sha256(yonghu.getMima()));
         yonghuService.insert(yonghu);
         return R.ok();
     }
@@ -115,7 +117,7 @@ public class YonghuController {
     	if(u==null) {
     		return R.error("账号不存在");
     	}
-        u.setMima("123456");
+        u.setMima(EncryptUtil.sha256("123456"));
         yonghuService.updateById(u);
         return R.ok("密码已重置为：123456");
     }
@@ -209,16 +211,12 @@ public class YonghuController {
     @RequestMapping("/save")
     @SysLog("新增用户")
     public R save(@RequestBody YonghuEntity yonghu, HttpServletRequest request){
+        ValidatorUtils.validateEntity(yonghu);
         if(yonghuService.selectCount(new EntityWrapper<YonghuEntity>().eq("zhanghao", yonghu.getZhanghao()))>0) {
             return R.error("账号已存在");
         }
     	yonghu.setId(new Date().getTime()+new Double(Math.floor(Math.random()*1000)).longValue());
-    	//ValidatorUtils.validateEntity(yonghu);
-        YonghuEntity u = yonghuService.selectOne(new EntityWrapper<YonghuEntity>().eq("zhanghao", yonghu.getZhanghao()));
-		if(u!=null) {
-			return R.error("用户已存在");
-		}
-		yonghu.setId(new Date().getTime());
+    	yonghu.setMima(EncryptUtil.sha256(yonghu.getMima()));
         yonghuService.insert(yonghu);
         return R.ok();
     }
@@ -229,16 +227,12 @@ public class YonghuController {
     @SysLog("新增用户")
     @RequestMapping("/add")
     public R add(@RequestBody YonghuEntity yonghu, HttpServletRequest request){
+        ValidatorUtils.validateEntity(yonghu);
         if(yonghuService.selectCount(new EntityWrapper<YonghuEntity>().eq("zhanghao", yonghu.getZhanghao()))>0) {
             return R.error("账号已存在");
         }
     	yonghu.setId(new Date().getTime()+new Double(Math.floor(Math.random()*1000)).longValue());
-    	//ValidatorUtils.validateEntity(yonghu);
-        YonghuEntity u = yonghuService.selectOne(new EntityWrapper<YonghuEntity>().eq("zhanghao", yonghu.getZhanghao()));
-		if(u!=null) {
-			return R.error("用户已存在");
-		}
-		yonghu.setId(new Date().getTime());
+    	yonghu.setMima(EncryptUtil.sha256(yonghu.getMima()));
         yonghuService.insert(yonghu);
         return R.ok();
     }
@@ -252,8 +246,14 @@ public class YonghuController {
     @Transactional
     @SysLog("修改用户")
     public R update(@RequestBody YonghuEntity yonghu, HttpServletRequest request){
-        //ValidatorUtils.validateEntity(yonghu);
-        yonghuService.updateById(yonghu);//全部更新
+        ValidatorUtils.validateEntity(yonghu);
+        if(StringUtils.isNotBlank(yonghu.getMima())) {
+            YonghuEntity existingUser = yonghuService.selectById(yonghu.getId());
+            if(existingUser != null && !existingUser.getMima().equals(yonghu.getMima())) {
+                yonghu.setMima(EncryptUtil.sha256(yonghu.getMima()));
+            }
+        }
+        yonghuService.updateById(yonghu);
         return R.ok();
     }
 

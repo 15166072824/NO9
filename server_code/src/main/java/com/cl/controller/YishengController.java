@@ -34,6 +34,7 @@ import com.cl.utils.R;
 import com.cl.utils.MPUtil;
 import com.cl.utils.MapUtils;
 import com.cl.utils.CommonUtil;
+import com.cl.utils.EncryptUtil;
 
 /**
  * 医生
@@ -60,7 +61,7 @@ public class YishengController {
 	@RequestMapping(value = "/login")
 	public R login(String username, String password, String captcha, HttpServletRequest request) {
 		YishengEntity u = yishengService.selectOne(new EntityWrapper<YishengEntity>().eq("yishengzhanghao", username));
-        if(u==null || !u.getMima().equals(password)) {
+        if(u==null || !u.getMima().equals(EncryptUtil.sha256(password))) {
             return R.error("账号或密码不正确");
         }
 		String token = tokenService.generateToken(u.getId(), username,"yisheng",  "医生" );
@@ -75,13 +76,14 @@ public class YishengController {
 	@IgnoreAuth
     @RequestMapping("/register")
     public R register(@RequestBody YishengEntity yisheng){
-    	//ValidatorUtils.validateEntity(yisheng);
-                            YishengEntity u = yishengService.selectOne(new EntityWrapper<YishengEntity>().eq("yishengzhanghao", yisheng.getYishengzhanghao()));
-                                                                                    		if(u!=null) {
+    	ValidatorUtils.validateEntity(yisheng);
+        YishengEntity u = yishengService.selectOne(new EntityWrapper<YishengEntity>().eq("yishengzhanghao", yisheng.getYishengzhanghao()));
+		if(u!=null) {
 			return R.error("注册用户已存在");
 		}
 		Long uId = new Date().getTime();
 		yisheng.setId(uId);
+		yisheng.setMima(EncryptUtil.sha256(yisheng.getMima()));
         yishengService.insert(yisheng);
         return R.ok();
     }
@@ -115,7 +117,7 @@ public class YishengController {
     	if(u==null) {
     		return R.error("账号不存在");
     	}
-        u.setMima("123456");
+        u.setMima(EncryptUtil.sha256("123456"));
         yishengService.updateById(u);
         return R.ok("密码已重置为：123456");
     }
@@ -209,16 +211,12 @@ public class YishengController {
     @RequestMapping("/save")
     @SysLog("新增医生")
     public R save(@RequestBody YishengEntity yisheng, HttpServletRequest request){
+        ValidatorUtils.validateEntity(yisheng);
         if(yishengService.selectCount(new EntityWrapper<YishengEntity>().eq("yishengzhanghao", yisheng.getYishengzhanghao()))>0) {
             return R.error("医生账号已存在");
         }
     	yisheng.setId(new Date().getTime()+new Double(Math.floor(Math.random()*1000)).longValue());
-    	//ValidatorUtils.validateEntity(yisheng);
-        YishengEntity u = yishengService.selectOne(new EntityWrapper<YishengEntity>().eq("yishengzhanghao", yisheng.getYishengzhanghao()));
-		if(u!=null) {
-			return R.error("用户已存在");
-		}
-		yisheng.setId(new Date().getTime());
+    	yisheng.setMima(EncryptUtil.sha256(yisheng.getMima()));
         yishengService.insert(yisheng);
         return R.ok();
     }
@@ -229,16 +227,12 @@ public class YishengController {
     @SysLog("新增医生")
     @RequestMapping("/add")
     public R add(@RequestBody YishengEntity yisheng, HttpServletRequest request){
+        ValidatorUtils.validateEntity(yisheng);
         if(yishengService.selectCount(new EntityWrapper<YishengEntity>().eq("yishengzhanghao", yisheng.getYishengzhanghao()))>0) {
             return R.error("医生账号已存在");
         }
     	yisheng.setId(new Date().getTime()+new Double(Math.floor(Math.random()*1000)).longValue());
-    	//ValidatorUtils.validateEntity(yisheng);
-        YishengEntity u = yishengService.selectOne(new EntityWrapper<YishengEntity>().eq("yishengzhanghao", yisheng.getYishengzhanghao()));
-		if(u!=null) {
-			return R.error("用户已存在");
-		}
-		yisheng.setId(new Date().getTime());
+    	yisheng.setMima(EncryptUtil.sha256(yisheng.getMima()));
         yishengService.insert(yisheng);
         return R.ok();
     }
@@ -252,8 +246,14 @@ public class YishengController {
     @Transactional
     @SysLog("修改医生")
     public R update(@RequestBody YishengEntity yisheng, HttpServletRequest request){
-        //ValidatorUtils.validateEntity(yisheng);
-        yishengService.updateById(yisheng);//全部更新
+        ValidatorUtils.validateEntity(yisheng);
+        if(StringUtils.isNotBlank(yisheng.getMima())) {
+            YishengEntity existingDoctor = yishengService.selectById(yisheng.getId());
+            if(existingDoctor != null && !existingDoctor.getMima().equals(yisheng.getMima())) {
+                yisheng.setMima(EncryptUtil.sha256(yisheng.getMima()));
+            }
+        }
+        yishengService.updateById(yisheng);
         return R.ok();
     }
 

@@ -34,6 +34,7 @@ import com.cl.utils.R;
 import com.cl.utils.MPUtil;
 import com.cl.utils.MapUtils;
 import com.cl.utils.CommonUtil;
+import com.cl.utils.EncryptUtil;
 
 /**
  * 管理员
@@ -60,7 +61,7 @@ public class UsersController {
 	@RequestMapping(value = "/login")
 	public R login(String username, String password, String captcha, HttpServletRequest request) {
 		UsersEntity u = usersService.selectOne(new EntityWrapper<UsersEntity>().eq("username", username));
-        if(u==null || !u.getPassword().equals(password)) {
+        if(u==null || !u.getPassword().equals(EncryptUtil.sha256(password))) {
             return R.error("账号或密码不正确");
         }
 		String token = tokenService.generateToken(u.getId(), username,"users",  "管理员" );
@@ -75,14 +76,14 @@ public class UsersController {
 	@IgnoreAuth
     @RequestMapping("/register")
     public R register(@RequestBody UsersEntity users){
-    	//ValidatorUtils.validateEntity(users);
-    UsersEntity u = usersService.selectOne(new EntityWrapper<UsersEntity>().eq("username", users.getUsername()));
+    	ValidatorUtils.validateEntity(users);
+        UsersEntity u = usersService.selectOne(new EntityWrapper<UsersEntity>().eq("username", users.getUsername()));
 		if(u!=null) {
 			return R.error("注册用户已存在");
 		}
 		Long uId = new Date().getTime();
 		users.setId(uId);
-        users.setPassword(users.getPassword());
+        users.setPassword(EncryptUtil.sha256(users.getPassword()));
         usersService.insert(users);
         return R.ok();
     }
@@ -116,7 +117,7 @@ public class UsersController {
     	if(u==null) {
     		return R.error("账号不存在");
     	}
-        u.setPassword("123456");
+        u.setPassword(EncryptUtil.sha256("123456"));
         usersService.updateById(u);
         return R.ok("密码已重置为：123456");
     }
@@ -210,14 +211,13 @@ public class UsersController {
     @RequestMapping("/save")
     @SysLog("新增管理员")
     public R save(@RequestBody UsersEntity users, HttpServletRequest request){
+        ValidatorUtils.validateEntity(users);
     	users.setId(new Date().getTime()+new Double(Math.floor(Math.random()*1000)).longValue());
-    	//ValidatorUtils.validateEntity(users);
         UsersEntity u = usersService.selectOne(new EntityWrapper<UsersEntity>().eq("username", users.getUsername()));
 		if(u!=null) {
 			return R.error("用户已存在");
 		}
-		users.setId(new Date().getTime());
-        users.setPassword(users.getPassword());
+        users.setPassword(EncryptUtil.sha256(users.getPassword()));
         usersService.insert(users);
         return R.ok();
     }
@@ -228,14 +228,13 @@ public class UsersController {
     @SysLog("新增管理员")
     @RequestMapping("/add")
     public R add(@RequestBody UsersEntity users, HttpServletRequest request){
+        ValidatorUtils.validateEntity(users);
     	users.setId(new Date().getTime()+new Double(Math.floor(Math.random()*1000)).longValue());
-    	//ValidatorUtils.validateEntity(users);
         UsersEntity u = usersService.selectOne(new EntityWrapper<UsersEntity>().eq("username", users.getUsername()));
 		if(u!=null) {
 			return R.error("用户已存在");
 		}
-		users.setId(new Date().getTime());
-        users.setPassword(users.getPassword());
+        users.setPassword(EncryptUtil.sha256(users.getPassword()));
         usersService.insert(users);
         return R.ok();
     }
@@ -249,8 +248,14 @@ public class UsersController {
     @Transactional
     @SysLog("修改管理员")
     public R update(@RequestBody UsersEntity users, HttpServletRequest request){
-        //ValidatorUtils.validateEntity(users);
-        usersService.updateById(users);//全部更新
+        ValidatorUtils.validateEntity(users);
+        if(StringUtils.isNotBlank(users.getPassword())) {
+            UsersEntity existingAdmin = usersService.selectById(users.getId());
+            if(existingAdmin != null && !existingAdmin.getPassword().equals(users.getPassword())) {
+                users.setPassword(EncryptUtil.sha256(users.getPassword()));
+            }
+        }
+        usersService.updateById(users);
         return R.ok();
     }
 
