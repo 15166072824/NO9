@@ -113,6 +113,8 @@
 		getCurrentInstance,
 		nextTick,
         computed,
+		watch,
+		onMounted,
 	} from 'vue';
 	import {
 		useRoute,
@@ -199,7 +201,7 @@
 		router.push(`${tableName}Detail?id=` + row.id + (centerType.value?'&&centerType=1':''))
 	}
 	//下载文件
-	const download = (file) =>{
+	const download = (file)=>{
 		if(!file){
 			context?.$toolUtil.message('文件不存在','error')
 		}
@@ -219,6 +221,13 @@
 		preViewUrl.value = url
 		preViewVisible.value = true
 	}
+	const checkNeedRefresh = () => {
+		const needRefresh = localStorage.getItem('yishengyuyue_need_refresh')
+		if(needRefresh === 'true'){
+			localStorage.removeItem('yishengyuyue_need_refresh')
+			getList()
+		}
+	}
 	const init = async() => {
 		if(route.query.centerType){
 			centerType.value = true
@@ -228,7 +237,12 @@
         }
 		getList()
 	}
-	init()
+	onMounted(() => {
+		checkNeedRefresh()
+	})
+	watch(() => route.path, () => {
+		checkNeedRefresh()
+	})
 </script>
 <style lang="scss" scoped>
 	// 返回盒子
