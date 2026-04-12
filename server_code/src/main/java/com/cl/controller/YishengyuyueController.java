@@ -25,9 +25,11 @@ import com.cl.annotation.IgnoreAuth;
 import com.cl.annotation.SysLog;
 
 import com.cl.entity.YishengyuyueEntity;
+import com.cl.entity.PaibanxinxiEntity;
 import com.cl.entity.view.YishengyuyueView;
 
 import com.cl.service.YishengyuyueService;
+import com.cl.service.PaibanxinxiService;
 import com.cl.service.TokenService;
 import com.cl.utils.PageUtils;
 import com.cl.utils.R;
@@ -47,6 +49,9 @@ import com.cl.utils.CommonUtil;
 public class YishengyuyueController {
     @Autowired
     private YishengyuyueService yishengyuyueService;
+
+    @Autowired
+    private PaibanxinxiService paibanxinxiService;
 
 
 
@@ -147,7 +152,34 @@ public class YishengyuyueController {
     @RequestMapping("/save")
     @SysLog("新增医生预约")
     public R save(@RequestBody YishengyuyueEntity yishengyuyue, HttpServletRequest request){
-    	//ValidatorUtils.validateEntity(yishengyuyue);
+        ValidatorUtils.validateEntity(yishengyuyue);
+        
+        if(yishengyuyue.getYuyueshijian() != null) {
+            if(yishengyuyue.getYuyueshijian().before(new Date())) {
+                return R.error("预约时间不能早于当前时间");
+            }
+        }
+        
+        if(StringUtils.isNotBlank(yishengyuyue.getZhanghao()) && StringUtils.isNotBlank(yishengyuyue.getYishengzhanghao())) {
+            EntityWrapper<YishengyuyueEntity> existingWrapper = new EntityWrapper<YishengyuyueEntity>();
+            existingWrapper.eq("zhanghao", yishengyuyue.getZhanghao());
+            existingWrapper.eq("yishengzhanghao", yishengyuyue.getYishengzhanghao());
+            existingWrapper.in("sfsh", Arrays.asList("待审核", "是"));
+            
+            List<YishengyuyueEntity> existingAppointments = yishengyuyueService.selectList(existingWrapper);
+            if(existingAppointments != null && !existingAppointments.isEmpty()) {
+                for(YishengyuyueEntity existing : existingAppointments) {
+                    if(existing.getYuyueshijian() != null && yishengyuyue.getYuyueshijian() != null) {
+                        long diff = Math.abs(existing.getYuyueshijian().getTime() - yishengyuyue.getYuyueshijian().getTime());
+                        if(diff < 60 * 60 * 1000) {
+                            return R.error("您已预约该医生，请不要重复预约");
+                        }
+                    }
+                }
+            }
+        }
+        
+        yishengyuyue.setSfsh("待审核");
         yishengyuyueService.insert(yishengyuyue);
         return R.ok();
     }
@@ -158,7 +190,34 @@ public class YishengyuyueController {
     @SysLog("新增医生预约")
     @RequestMapping("/add")
     public R add(@RequestBody YishengyuyueEntity yishengyuyue, HttpServletRequest request){
-    	//ValidatorUtils.validateEntity(yishengyuyue);
+        ValidatorUtils.validateEntity(yishengyuyue);
+        
+        if(yishengyuyue.getYuyueshijian() != null) {
+            if(yishengyuyue.getYuyueshijian().before(new Date())) {
+                return R.error("预约时间不能早于当前时间");
+            }
+        }
+        
+        if(StringUtils.isNotBlank(yishengyuyue.getZhanghao()) && StringUtils.isNotBlank(yishengyuyue.getYishengzhanghao())) {
+            EntityWrapper<YishengyuyueEntity> existingWrapper = new EntityWrapper<YishengyuyueEntity>();
+            existingWrapper.eq("zhanghao", yishengyuyue.getZhanghao());
+            existingWrapper.eq("yishengzhanghao", yishengyuyue.getYishengzhanghao());
+            existingWrapper.in("sfsh", Arrays.asList("待审核", "是"));
+            
+            List<YishengyuyueEntity> existingAppointments = yishengyuyueService.selectList(existingWrapper);
+            if(existingAppointments != null && !existingAppointments.isEmpty()) {
+                for(YishengyuyueEntity existing : existingAppointments) {
+                    if(existing.getYuyueshijian() != null && yishengyuyue.getYuyueshijian() != null) {
+                        long diff = Math.abs(existing.getYuyueshijian().getTime() - yishengyuyue.getYuyueshijian().getTime());
+                        if(diff < 60 * 60 * 1000) {
+                            return R.error("您已预约该医生，请不要重复预约");
+                        }
+                    }
+                }
+            }
+        }
+        
+        yishengyuyue.setSfsh("待审核");
         yishengyuyueService.insert(yishengyuyue);
         return R.ok();
     }
@@ -172,8 +231,15 @@ public class YishengyuyueController {
     @Transactional
     @SysLog("修改医生预约")
     public R update(@RequestBody YishengyuyueEntity yishengyuyue, HttpServletRequest request){
-        //ValidatorUtils.validateEntity(yishengyuyue);
-        yishengyuyueService.updateById(yishengyuyue);//全部更新
+        ValidatorUtils.validateEntity(yishengyuyue);
+        
+        if(yishengyuyue.getYuyueshijian() != null) {
+            if(yishengyuyue.getYuyueshijian().before(new Date())) {
+                return R.error("预约时间不能早于当前时间");
+            }
+        }
+        
+        yishengyuyueService.updateById(yishengyuyue);
         return R.ok();
     }
 
