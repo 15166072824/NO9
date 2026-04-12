@@ -69,6 +69,7 @@
 				<el-button class="formModel_confirm"
                            @click="save"
                            type="success"
+                           :loading="isSubmitting"
 				>
 					保存
 				</el-button>
@@ -131,6 +132,7 @@
 		shhf : false,
 	})
 	const isAdd = ref(false)
+	const isSubmitting = ref(false)
 	//表单验证
 	const rules = ref({
 		yuyuebianhao: [
@@ -268,6 +270,8 @@
 	}
 	//提交
 	const save=()=>{
+		if(isSubmitting.value) return
+		isSubmitting.value = true
 		var table = crossTable.value
 		var objcross = JSON.parse(JSON.stringify(crossRow.value))
 		let crossUserId = ''
@@ -308,6 +312,7 @@
 					}).then(res=>{
 						if(res.data.data.total>=crossOptNum){
 							context?.$toolUtil.message(`${crossTips.value}`,'error')
+							isSubmitting.value = false
 							return false
 						}else{
 							context?.$http({
@@ -316,9 +321,14 @@
 								data: form.value 
 							}).then(res=>{
                                 context?.$toolUtil.message(`操作成功`,'success')
-                                history.back()
+								isSubmitting.value = false
+								router.replace('/index/yishengyuyueList?centerType=1&t=' + Date.now())
+							}).catch(()=>{
+								isSubmitting.value = false
 							})
 						}
+					}).catch(()=>{
+						isSubmitting.value = false
 					})
 				}else{
 					context?.$http({
@@ -327,9 +337,14 @@
 						data: form.value 
 					}).then(res=>{
                         context?.$toolUtil.message(`操作成功`,'success')
-                        history.back()
+						isSubmitting.value = false
+						router.replace('/index/yishengyuyueList?centerType=1&t=' + Date.now())
+					}).catch(()=>{
+						isSubmitting.value = false
 					})
 				}
+			}else{
+				isSubmitting.value = false
 			}
 		})
 	}

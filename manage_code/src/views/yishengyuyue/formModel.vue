@@ -66,6 +66,7 @@
 				<span class="formModel_btn_box">
 					<el-button class="cancel_btn" @click="closeClick">取消</el-button>
 					<el-button class="confirm_btn" type="primary" @click="save"
+                        :loading="isSubmitting"
 						>
 						提交
 					</el-button>
@@ -110,6 +111,7 @@
 	const formVisible = ref(false)
 	const isAdd = ref(false)
 	const formTitle = ref('')
+	const isSubmitting = ref(false)
     
 	const rules = ref({
 		yuyuebianhao: [
@@ -280,6 +282,8 @@
 	}
 	//提交
 	const save= async ()=>{
+		if(isSubmitting.value) return
+		isSubmitting.value = true
 		var table = crossTable.value
 		var objcross = JSON.parse(JSON.stringify(crossRow.value))
 		let crossUserId = ''
@@ -320,6 +324,7 @@
 					}).then(res=>{
 						if(res.data.data.total>=crossOptNum){
 							context?.$toolUtil.message(`${crossTips.value}`,'error')
+							isSubmitting.value = false
 							return false
 						}else{
 							context?.$http({
@@ -330,8 +335,13 @@
 								emit('formModelChange')
 								context?.$toolUtil.message(`操作成功`,'success')
                                 formVisible.value = false
+								isSubmitting.value = false
+							}).catch(()=>{
+								isSubmitting.value = false
 							})
 						}
+					}).catch(()=>{
+						isSubmitting.value = false
 					})
 				}else{
 					context?.$http({
@@ -342,10 +352,14 @@
 						emit('formModelChange')
 						context?.$toolUtil.message(`操作成功`,'success')
                         formVisible.value = false
+						isSubmitting.value = false
+					}).catch(()=>{
+						isSubmitting.value = false
 					})
 				}
 			}else{
                 context.$message.error('请完善信息')
+				isSubmitting.value = false
             }
 		})
 	}
