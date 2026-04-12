@@ -322,7 +322,8 @@
 							}).then(res=>{
                                 context?.$toolUtil.message(`操作成功`,'success')
 								isSubmitting.value = false
-								router.replace('/index/yishengyuyueList?centerType=1&t=' + Date.now())
+								localStorage.setItem('yishengyuyue_need_refresh', 'true')
+								router.back()
 							}).catch(()=>{
 								isSubmitting.value = false
 							})
@@ -338,7 +339,8 @@
 					}).then(res=>{
                         context?.$toolUtil.message(`操作成功`,'success')
 						isSubmitting.value = false
-						router.replace('/index/yishengyuyueList?centerType=1&t=' + Date.now())
+						localStorage.setItem('yishengyuyue_need_refresh', 'true')
+						router.back()
 					}).catch(()=>{
 						isSubmitting.value = false
 					})
